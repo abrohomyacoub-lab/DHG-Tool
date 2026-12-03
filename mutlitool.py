@@ -49,21 +49,18 @@ BANNER = r"""
 
 
 # ==========================================
-# SCREEN FUNCTIONS
+# START SCREEN
 # ==========================================
 
-def clear_screen():
-    sys.stdout.write("\033[2J\033[H")
-    sys.stdout.flush()
-
-
 def startup():
-    clear_screen()
-
     print(CYAN + BANNER + RESET)
     print(GREEN + "             PYTHON MULTITOOL v1.0" + RESET)
     print("-" * 70)
 
+
+# ==========================================
+# GENERAL FUNCTIONS
+# ==========================================
 
 def title(name):
     print(f"\n{BLUE}--- {name} ---{RESET}\n")
@@ -71,7 +68,7 @@ def title(name):
 
 def pause():
     input(
-        f"\n{YELLOW}ENTER drücken, um zurückzukehren...{RESET}"
+        f"\n{YELLOW}ENTER drücken, um fortzufahren...{RESET}"
     )
 
 
@@ -346,12 +343,12 @@ TOOLS = {
 
 
 # ==========================================
-# MAIN MENU
+# MENU - ONLY PRINTED ONCE
 # ==========================================
 
 def show_menu():
 
-    print(CYAN + "========== MAIN MENU ==========" + RESET)
+    print(CYAN + "\n========== MAIN MENU ==========" + RESET)
 
     print("""
 [1]  Password Generator
@@ -372,34 +369,36 @@ def show_menu():
 
 
 # ==========================================
-# MAIN LOOP
+# MAIN PROGRAM
 # ==========================================
 
 def menu():
 
+    # Banner und Menü nur einmal anzeigen
+    startup()
+    show_menu()
+
+    print(
+        YELLOW +
+        "Menü bleibt oben sichtbar. Nummer eingeben." +
+        RESET
+    )
+
     while True:
 
-        # Bei jedem Menü-Durchlauf sauber neu zeichnen
-        startup()
-
-        show_menu()
-
         choice = input(
-            CYAN + "MULTITOOL >> " + RESET
+            CYAN + "\nMULTITOOL >> " + RESET
         ).strip()
 
         # EXIT
         if choice == "0":
-            clear_screen()
-            print(GREEN + "Multitool beendet!" + RESET)
+            print(GREEN + "\nMultitool beendet!" + RESET)
             break
 
         # TOOL AUSWÄHLEN
         selected_tool = TOOLS.get(choice)
 
         if selected_tool:
-
-            clear_screen()
 
             try:
                 selected_tool()
@@ -413,13 +412,11 @@ def menu():
             pause()
 
         else:
-
             print(RED + "\nUngültige Auswahl!" + RESET)
-            pause()
 
 
 # ==========================================
-# START PROGRAM
+# START
 # ==========================================
 
 if __name__ == "__main__":
@@ -428,6 +425,5 @@ if __name__ == "__main__":
         menu()
 
     except KeyboardInterrupt:
-        clear_screen()
-        print(RED + "Programm beendet." + RESET)
+        print(RED + "\nProgramm beendet." + RESET)
         sys.exit(0)
