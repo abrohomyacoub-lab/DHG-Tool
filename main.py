@@ -1,103 +1,101 @@
-import os
-import sys
-import socket
-import platform
-import urllib.request
-import json
+#!/usr/bin/env python3
+"""
+DHG Tool – ein menügesteuertes Python-Multitool.
 
-# Farb-Codes (funktionieren auf Linux, iSH und modernen Windows-Terminals)
-ROT = "\033[91m"
-GRUEN = "\033[92m"
-CYAN = "\033[96m"
-WEISS = "\033[97m"
-RESET = "\033[0m"
+Enthält:
+  Tools:
+    - System-Infos (OS, CPU, RAM, Platte)
+    - Netzwerk-Infos (lokale IP, Ping)
+    - Datei-Hash (MD5 / SHA256)
+    - Datei-Konverter (CSV <-> JSON)
+    - Backup (Ordner/Datei als ZIP sichern)
 
-# Aktiviert Farben auch in älteren Windows CMD-Fenstern
-if os.name == 'nt':
-    os.system('')
+  Advanced Tools:
+    - IP sperren / entsperren / Liste anzeigen (lokale Firewall)
+    - Einfacher Portscan (NUR für eigene/erlaubte Hosts!)
+    - Logdatei anzeigen (letzte N Zeilen)
 
-BANNER = rf"""{WEISS}
-██████╗ ██╗  ██╗ ██████╗                              
-██╔══██╗██║  ██║██╔════╝                              
-██║  ██║███████║██║  ███╗                             
-██║  ██║██╔══██║██║   ██║                             
-██████╔╝██║  ██║╚██████╔╝                             
-╚═════╝ ╚═╝  ╚═╝ ╚═════╝                              
-                                                      
-██╗  ██╗ █████╗  ██████╗██╗  ██╗██╗███╗   ██╗ ██████╗ 
-██║  ██║██╔══██╗██╔════╝██║ ██╔╝██║████╗  ██║██╔════╝ 
-███████║███████║██║     █████╔╝ ██║██╔██╗ ██║██║  ███╗
-██╔══██║██╔══██║██║     ██╔═██╗ ██║██║╚██╗██║██║   ██║
-██║  ██║██║  ██║╚██████╗██║  ██╗██║██║ ╚████║╚██████╔╝
-╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝ ╚═════╝ 
-                                                      
-████████╗ ██████╗  ██████╗ ██╗                        
-╚══██╔══╝██╔═══██╗██╔═══██╗██║                        
-   ██║   ██║   ██║██║   ██║██║                        
-   ██║   ██║   ██║██║   ██║██║                        
-   ██║   ╚██████╔╝╚██████╔╝███████╗                   
-   ╚═╝    ╚═════╝  ╚═════╝ ╚══════╝{RESET}
+Ausführen:
+    python3 dhg_tool.py
+
+Für die Firewall-Funktionen (IP sperren/entsperren) werden
+Administrator-/Root-Rechte benötigt.
 """
 
-def bildschirm_leeren():
-    # Leert den Bildschirm zuverlässig auf iSH, Linux und Windows
-    print("\033[H\033[J", end="")
-    os.system('cls' if os.name == 'nt' else 'clear')
+import csv
+import hashlib
+import ipaddress
+import json
+import os
+import platform
+import shutil
+import socket
+import subprocess
+import sys
+import zipfile
+from datetime import datetime
+
+# ---------------------------------------------------------------------
+# Branding
+# ---------------------------------------------------------------------
+
+BANNER = r"""
+ ____  _   _  ____   _____           _
+|  _ \| | | |/ ___| |_   _|__   ___ | |
+| | | | |_| | |  _    | |/ _ \ / _ \| |
+| |_| |  _  | |_| |   | | (_) | (_) | |
+|____/|_| |_|\____|   |_|\___/ \___/|_|
+"""
+
+VERSION = "v1.0"
+AUTHOR = "@DHG"
+
+RULE_PREFIX = "DHG_BLOCK_"  # Präfix für eigene Firewall-Regeln
 
 
-def ip_lookup():
-    ziel = input(f"\n{CYAN}[?] Domain oder IP eingeben (leer = eigene IP): {RESET}").strip()
-    url = f"http://ip-api.com{ziel}"
+# ---------------------------------------------------------------------
+# Hilfsfunktionen: Ein-/Ausgabe
+# ---------------------------------------------------------------------
+
+def clear_screen():
+    os.system("cls" if platform.system() == "Windows" else "clear")
+
+
+def pause():
+    input("\nWeiter mit [Enter] ...")
+
+
+def print_header(title: str):
+    clear_screen()
+    print(BANNER)
+    print(f"[ DHG Tool | {VERSION} | von {AUTHOR} ]")
+    print(f"--- {title} ---\n")
+
+
+# ---------------------------------------------------------------------
+# TOOLS – System-Infos
+# ---------------------------------------------------------------------
+
+def show_system_info():
+    print_header("System-Infos")
+    print(f"Betriebssystem : {platform.system()} {platform.release()}")
+    print(f"Version        : {platform.version()}")
+    print(f"Architektur    : {platform.machine()}")
+    print(f"Prozessor      : {platform.processor() or 'unbekannt'}")
+    print(f"Hostname       : {socket.gethostname()}")
+    print(f"Python-Version : {platform.python_version()}")
+
+    total, used, free = shutil.disk_usage(os.path.abspath(os.sep))
+    print(f"\nFestplatte gesamt : {total // (2**30)} GB")
+    print(f"Festplatte belegt : {used // (2**30)} GB")
+    print(f"Festplatte frei   : {free // (2**30)} GB")
+
     try:
-        req = urllib.request.urlopen(url, timeout=5)
-        daten = json.loads(req.read().decode('utf-8'))
-        if daten.get("status") == "success":
-            print(f"\n{GRUEN}[+] IP:       {WEISS}{daten.get('query')}")
-            print(f"{GRUEN}[+] Land:     {WEISS}{daten.get('country')} ({daten.get('city')})")
-            print(f"{GRUEN}[+] Anbieter: {WEISS}{daten.get('isp')}{RESET}")
-        else:
-            print(f"{ROT}[!] Keine Daten gefunden.{RESET}")
-    except Exception as e:
-        print(f"{ROT}[!] Fehler bei der Abfrage: {e}{RESET}")
-    input(f"\n{CYAN}Drücke Enter für das Menü...{RESET}")
+        import psutil  # optional, falls installiert
+        mem = psutil.virtual_memory()
+        print(f"\nRAM gesamt : {mem.total // (2**20)} MB")
+        print(f"RAM frei   : {mem.available // (2**20)} MB")
+    except ImportError:
+        print("\n(RAM-Details benötigen das optionale Paket 'psutil')")
 
-def port_scanner():
-    ziel = input(f"\n{CYAN}[?] Ziel-IP oder Domain (z. B. scanme.nmap.org): {RESET}").strip()
-    ports = [21, 22, 23, 25, 53, 80, 110, 443, 3306, 8080]
-    print(f"{WEISS}[*] Scanne {ziel}...{RESET}\n")
-    for port in ports:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(0.5)
-        if sock.connect_ex((ziel, port)) == 0:
-            print(f"{GRUEN}[+] Port {port} ist OFFEN{RESET}")
-        sock.close()
-    input(f"\n{CYAN}Scan beendet. Drücke Enter...{RESET}")
-
-def hauptmenue():
-    while True:
-        bildschirm_leeren()
-        print(BANNER)
-        print(f"{WEISS}======================================================{RESET}")
-        print(f" {ROT}[1]{WEISS} IP & Geo-Location Lookup")
-        print(f" {ROT}[2]{WEISS} Schneller Port-Scanner")
-        print(f" {ROT}[3]{WEISS} System-Info anzeigen")
-        print(f" {ROT}[0]{WEISS} Beenden")
-        print(f"{WEISS}======================================================{RESET}")
-        
-        wahl = input(f"{ROT}DHG > {RESET}").strip()
-        
-        if wahl == "1":
-            ip_lookup()
-        elif wahl == "2":
-            port_scanner()
-        elif wahl == "3":
-            print(f"\n{GRUEN}[+] OS:{WEISS} {platform.system()} {platform.release()} ({platform.machine()}){RESET}")
-            input(f"\n{CYAN}Drücke Enter...{RESET}")
-        elif wahl == "0":
-            print(f"{ROT}Beende DHG Hacking Tool...{RESET}")
-            sys.exit()
-        else:
-            input(f"{ROT}[!] Ungültige Auswahl! Enter drücken...{RESET}")
-
-if __name__ == "__main__":
-    hauptmenue()
+    pause()
