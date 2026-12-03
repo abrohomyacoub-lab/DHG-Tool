@@ -1,27 +1,3 @@
-#!/usr/bin/env python3
-"""
-DHG Tool – ein menügesteuertes Python-Multitool.
-
-Enthält:
-  Tools:
-    - System-Infos (OS, CPU, RAM, Platte)
-    - Netzwerk-Infos (lokale IP, Ping)
-    - Datei-Hash (MD5 / SHA256)
-    - Datei-Konverter (CSV <-> JSON)
-    - Backup (Ordner/Datei als ZIP sichern)
-
-  Advanced Tools:
-    - IP sperren / entsperren / Liste anzeigen (lokale Firewall)
-    - Einfacher Portscan (NUR für eigene/erlaubte Hosts!)
-    - Logdatei anzeigen (letzte N Zeilen)
-
-Ausführen:
-    python3 dhg_tool.py
-
-Für die Firewall-Funktionen (IP sperren/entsperren) werden
-Administrator-/Root-Rechte benötigt.
-"""
-
 import csv
 import hashlib
 import ipaddress
