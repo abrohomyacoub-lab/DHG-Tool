@@ -15,6 +15,22 @@ import platform
 import subprocess
 import ipaddress
 
+# ==========================================
+# COLORS
+# ==========================================
+
+RESET = "\033[0m"
+RED = "\033[91m"
+GREEN = "\033[92m"
+CYAN = "\033[96m"
+YELLOW = "\033[93m"
+BLUE = "\033[94m"
+
+
+# ==========================================
+# BANNER
+# ==========================================
+
 BANNER = r"""
 ██████╗ ██╗  ██╗ ██████╗
 ██╔══██╗██║  ██║██╔════╝
@@ -31,35 +47,36 @@ BANNER = r"""
 ╚═╝     ╚═╝ ╚═════╝ ╚══════╝╚═╝   ╚═╝       ╚═╝    ╚═════╝  ╚═════╝ ╚══════╝
 """
 
-RESET = "\033[0m"
-RED = "\033[91m"
-GREEN = "\033[92m"
-CYAN = "\033[96m"
-YELLOW = "\033[93m"
-BLUE = "\033[94m"
 
+# ==========================================
+# GENERAL FUNCTIONS
+# ==========================================
 
 def clear():
     os.system("cls" if os.name == "nt" else "clear")
-
-
-def pause():
-    input(f"\n{YELLOW}Drücke ENTER, um fortzufahren...{RESET}")
 
 
 def header():
     clear()
     print(CYAN + BANNER + RESET)
     print(GREEN + "             PYTHON MULTITOOL v1.0" + RESET)
-    print("-" * 70)
+    print("-" * 75)
 
 
-def title(text):
-    print(f"\n{BLUE}--- {text} ---{RESET}")
+def pause():
+    input(f"\n{YELLOW}ENTER drücken, um zurückzukehren...{RESET}")
 
+
+def title(name):
+    print(f"\n{BLUE}--- {name} ---{RESET}\n")
+
+
+# ==========================================
+# 1. PASSWORD GENERATOR
+# ==========================================
 
 def password_generator():
-    title("PASSWORT GENERATOR")
+    title("PASSWORD GENERATOR")
 
     try:
         length = int(input("Passwortlänge: "))
@@ -69,13 +86,21 @@ def password_generator():
             return
 
         chars = string.ascii_letters + string.digits + "!@#$%^&*()-_+="
-        password = "".join(secrets.choice(chars) for _ in range(length))
 
-        print(GREEN + f"\nPasswort: {password}" + RESET)
+        password = "".join(
+            secrets.choice(chars) for _ in range(length)
+        )
+
+        print(GREEN + "\nGeneriertes Passwort:" + RESET)
+        print(password)
 
     except ValueError:
         print(RED + "Ungültige Eingabe!" + RESET)
 
+
+# ==========================================
+# 2. HASH GENERATOR
+# ==========================================
 
 def hash_generator():
     title("HASH GENERATOR")
@@ -84,54 +109,75 @@ def hash_generator():
 
     for algorithm in ["md5", "sha1", "sha256", "sha512"]:
         result = hashlib.new(algorithm, text).hexdigest()
-        print(f"{algorithm.upper()}: {result}")
+        print(f"\n{algorithm.upper()}: {result}")
 
+
+# ==========================================
+# 3. BASE64 TOOL
+# ==========================================
 
 def base64_tool():
-    title("BASE64 TOOL")
+    title("BASE64 ENCODER / DECODER")
 
-    print("1. Encode")
-    print("2. Decode")
+    print("[1] Encode")
+    print("[2] Decode")
 
-    choice = input("Auswahl: ")
+    choice = input("\nAuswahl: ")
     text = input("Text: ")
 
     try:
         if choice == "1":
-            result = base64.b64encode(text.encode()).decode()
+            result = base64.b64encode(
+                text.encode("utf-8")
+            ).decode("utf-8")
+
         elif choice == "2":
             result = base64.b64decode(
-                text, validate=True
+                text,
+                validate=True
             ).decode("utf-8")
+
         else:
             print(RED + "Ungültige Auswahl!" + RESET)
             return
 
-        print(GREEN + f"\nErgebnis: {result}" + RESET)
+        print(GREEN + "\nErgebnis:" + RESET)
+        print(result)
 
     except Exception as error:
         print(RED + f"Fehler: {error}" + RESET)
 
 
+# ==========================================
+# 4. URL TOOL
+# ==========================================
+
 def url_tool():
     title("URL ENCODER / DECODER")
 
-    print("1. Encode")
-    print("2. Decode")
+    print("[1] Encode")
+    print("[2] Decode")
 
-    choice = input("Auswahl: ")
+    choice = input("\nAuswahl: ")
     text = input("Text: ")
 
     if choice == "1":
         result = urllib.parse.quote(text)
+
     elif choice == "2":
         result = urllib.parse.unquote(text)
+
     else:
         print(RED + "Ungültige Auswahl!" + RESET)
         return
 
-    print(GREEN + f"\nErgebnis: {result}" + RESET)
+    print(GREEN + "\nErgebnis:" + RESET)
+    print(result)
 
+
+# ==========================================
+# 5. DNS LOOKUP
+# ==========================================
 
 def dns_lookup():
     title("DNS LOOKUP")
@@ -152,27 +198,42 @@ def dns_lookup():
         print(RED + "Domain konnte nicht aufgelöst werden!" + RESET)
 
 
+# ==========================================
+# 6. PING TEST
+# ==========================================
+
 def ping_test():
     title("PING TEST")
 
-    host = input("Host oder IP: ")
+    host = input("Host oder IP: ").strip()
 
     if not host or any(c.isspace() for c in host):
         print(RED + "Ungültige Eingabe!" + RESET)
         return
 
-    if os.name == "nt":
-        command = ["ping", "-n", "4", host]
-    else:
-        command = ["ping", "-c", "4", host]
+    command = (
+        ["ping", "-n", "4", host]
+        if os.name == "nt"
+        else ["ping", "-c", "4", host]
+    )
 
     try:
-        subprocess.run(command, timeout=15, check=False)
+        subprocess.run(
+            command,
+            timeout=15,
+            check=False
+        )
+
     except FileNotFoundError:
         print(RED + "Ping-Befehl nicht gefunden!" + RESET)
+
     except subprocess.TimeoutExpired:
         print(RED + "Zeitüberschreitung!" + RESET)
 
+
+# ==========================================
+# 7. IP VALIDATOR
+# ==========================================
 
 def ip_validator():
     title("IP VALIDATOR")
@@ -182,15 +243,19 @@ def ip_validator():
     try:
         ip = ipaddress.ip_address(address)
 
-        print(GREEN + f"IP: {ip}" + RESET)
-        print(f"Version: IPv{ip.version}")
-        print(f"Privat: {ip.is_private}")
-        print(f"Global: {ip.is_global}")
-        print(f"Loopback: {ip.is_loopback}")
+        print(GREEN + f"\nIP: {ip}" + RESET)
+        print("Version:", f"IPv{ip.version}")
+        print("Privat:", ip.is_private)
+        print("Global:", ip.is_global)
+        print("Loopback:", ip.is_loopback)
 
     except ValueError:
-        print(RED + "Keine gültige IP-Adresse!" + RESET)
+        print(RED + "Ungültige IP-Adresse!" + RESET)
 
+
+# ==========================================
+# 8. SYSTEM INFO
+# ==========================================
 
 def system_info():
     title("SYSTEM INFORMATION")
@@ -204,24 +269,33 @@ def system_info():
     try:
         ip = socket.gethostbyname(socket.gethostname())
         print("Lokale IP:", ip)
+
     except socket.gaierror:
         print("Lokale IP: Nicht verfügbar")
 
+
+# ==========================================
+# 9. TEXT TOOLS
+# ==========================================
 
 def text_tools():
     title("TEXT TOOLS")
 
     text = input("Text eingeben: ")
 
-    print("Großbuchstaben:", text.upper())
+    print("\nGroßbuchstaben:", text.upper())
     print("Kleinbuchstaben:", text.lower())
     print("Zeichen:", len(text))
     print("Wörter:", len(text.split()))
     print("Umgekehrt:", text[::-1])
 
 
+# ==========================================
+# 10. DATE & TIME
+# ==========================================
+
 def date_time():
-    title("DATUM & UHRZEIT")
+    title("DATE & TIME")
 
     now = datetime.datetime.now()
 
@@ -230,58 +304,80 @@ def date_time():
     print("Wochentag:", now.strftime("%A"))
 
 
+# ==========================================
+# MAIN MENU
+# ==========================================
+
+TOOLS = {
+    "1": password_generator,
+    "2": hash_generator,
+    "3": base64_tool,
+    "4": url_tool,
+    "5": dns_lookup,
+    "6": ping_test,
+    "7": ip_validator,
+    "8": system_info,
+    "9": text_tools,
+    "10": date_time,
+}
+
+
 def menu():
+
     while True:
+
+        # Banner wird NUR hier angezeigt
         header()
 
         print("""
-[1] Passwort Generator
-[2] Hash Generator
-[3] Base64 Encoder / Decoder
-[4] URL Encoder / Decoder
-[5] DNS Lookup
-[6] Ping Test
-[7] IP Validator
-[8] System Informationen
-[9] Text Tools
-[10] Datum & Uhrzeit
+[1]  Password Generator
+[2]  Hash Generator
+[3]  Base64 Encoder / Decoder
+[4]  URL Encoder / Decoder
+[5]  DNS Lookup
+[6]  Ping Test
+[7]  IP Validator
+[8]  System Information
+[9]  Text Tools
+[10] Date & Time
 
-[0] Beenden
+[0]  Exit
 """)
 
-        choice = input("Multitool >> ").strip()
-
-        tools = {
-            "1": password_generator,
-            "2": hash_generator,
-            "3": base64_tool,
-            "4": url_tool,
-            "5": dns_lookup,
-            "6": ping_test,
-            "7": ip_validator,
-            "8": system_info,
-            "9": text_tools,
-            "10": date_time,
-        }
+        choice = input(
+            CYAN + "MULTITOOL >> " + RESET
+        ).strip()
 
         if choice == "0":
-            print(GREEN + "\nMultitool beendet!" + RESET)
+            clear()
+            print(GREEN + "Multitool beendet!" + RESET)
             sys.exit(0)
 
-        tool = tools.get(choice)
+        selected_tool = TOOLS.get(choice)
 
-        if tool:
+        if selected_tool:
+
             clear()
-            tool()
+            selected_tool()
+
+            # Erst nach dem Tool pausieren
             pause()
+
         else:
             print(RED + "Ungültige Auswahl!" + RESET)
             pause()
 
 
+# ==========================================
+# START
+# ==========================================
+
 if __name__ == "__main__":
+
     try:
         menu()
+
     except KeyboardInterrupt:
+        clear()
         print(RED + "\nProgramm beendet." + RESET)
         sys.exit(0)
