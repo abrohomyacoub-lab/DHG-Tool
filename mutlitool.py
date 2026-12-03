@@ -2,7 +2,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-import os
 import sys
 import socket
 import hashlib
@@ -28,7 +27,7 @@ BLUE = "\033[94m"
 
 
 # ==========================================
-# BANNER
+# BANNER - ONLY ONCE
 # ==========================================
 
 BANNER = r"""
@@ -48,27 +47,18 @@ BANNER = r"""
 """
 
 
-# ==========================================
-# GENERAL FUNCTIONS
-# ==========================================
-
-def clear():
-    os.system("cls" if os.name == "nt" else "clear")
-
-
-def header():
-    clear()
+def startup():
     print(CYAN + BANNER + RESET)
     print(GREEN + "             PYTHON MULTITOOL v1.0" + RESET)
-    print("-" * 75)
-
-
-def pause():
-    input(f"\n{YELLOW}ENTER drücken, um zurückzukehren...{RESET}")
+    print("-" * 70)
 
 
 def title(name):
     print(f"\n{BLUE}--- {name} ---{RESET}\n")
+
+
+def pause():
+    input(f"\n{YELLOW}ENTER drücken für das Hauptmenü...{RESET}")
 
 
 # ==========================================
@@ -133,8 +123,7 @@ def base64_tool():
 
         elif choice == "2":
             result = base64.b64decode(
-                text,
-                validate=True
+                text, validate=True
             ).decode("utf-8")
 
         else:
@@ -182,7 +171,7 @@ def url_tool():
 def dns_lookup():
     title("DNS LOOKUP")
 
-    domain = input("Domain eingeben: ")
+    domain = input("Domain eingeben: ").strip()
 
     try:
         results = socket.getaddrinfo(domain, None)
@@ -213,16 +202,12 @@ def ping_test():
 
     command = (
         ["ping", "-n", "4", host]
-        if os.name == "nt"
+        if platform.system() == "Windows"
         else ["ping", "-c", "4", host]
     )
 
     try:
-        subprocess.run(
-            command,
-            timeout=15,
-            check=False
-        )
+        subprocess.run(command, timeout=15, check=False)
 
     except FileNotFoundError:
         print(RED + "Ping-Befehl nicht gefunden!" + RESET)
@@ -238,7 +223,7 @@ def ping_test():
 def ip_validator():
     title("IP VALIDATOR")
 
-    address = input("IP-Adresse: ")
+    address = input("IP-Adresse: ").strip()
 
     try:
         ip = ipaddress.ip_address(address)
@@ -305,7 +290,7 @@ def date_time():
 
 
 # ==========================================
-# MAIN MENU
+# MENU
 # ==========================================
 
 TOOLS = {
@@ -322,14 +307,10 @@ TOOLS = {
 }
 
 
-def menu():
+def show_menu():
+    print(CYAN + "\n========== MAIN MENU ==========" + RESET)
 
-    while True:
-
-        # Banner wird NUR hier angezeigt
-        header()
-
-        print("""
+    print("""
 [1]  Password Generator
 [2]  Hash Generator
 [3]  Base64 Encoder / Decoder
@@ -344,28 +325,36 @@ def menu():
 [0]  Exit
 """)
 
+    print("-" * 40)
+
+
+def menu():
+    # Banner nur beim Start
+    startup()
+
+    while True:
+        show_menu()
+
         choice = input(
             CYAN + "MULTITOOL >> " + RESET
         ).strip()
 
         if choice == "0":
-            clear()
-            print(GREEN + "Multitool beendet!" + RESET)
-            sys.exit(0)
+            print(GREEN + "\nMultitool beendet!" + RESET)
+            break
 
         selected_tool = TOOLS.get(choice)
 
         if selected_tool:
+            try:
+                selected_tool()
+            except Exception as error:
+                print(RED + f"\nFehler: {error}" + RESET)
 
-            clear()
-            selected_tool()
-
-            # Erst nach dem Tool pausieren
             pause()
 
         else:
-            print(RED + "Ungültige Auswahl!" + RESET)
-            pause()
+            print(RED + "\nUngültige Auswahl!" + RESET)
 
 
 # ==========================================
@@ -373,11 +362,9 @@ def menu():
 # ==========================================
 
 if __name__ == "__main__":
-
     try:
         menu()
 
     except KeyboardInterrupt:
-        clear()
-        print(RED + "\nProgramm beendet." + RESET)
+        print(RED + "\n\nProgramm beendet." + RESET)
         sys.exit(0)
