@@ -40,7 +40,10 @@ BANNER = rf"""{ROT}
 """
 
 def bildschirm_leeren():
+    # Leert den Bildschirm zuverlässig auf iSH, Linux und Windows
+    print("\033[H\033[J", end="")
     os.system('cls' if os.name == 'nt' else 'clear')
+
 
 def ip_lookup():
     ziel = input(f"\n{CYAN}[?] Domain oder IP eingeben (leer = eigene IP): {RESET}").strip()
