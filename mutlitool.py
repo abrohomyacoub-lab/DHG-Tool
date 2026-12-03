@@ -14,6 +14,7 @@ import platform
 import subprocess
 import ipaddress
 
+
 # ==========================================
 # COLORS
 # ==========================================
@@ -27,7 +28,7 @@ BLUE = "\033[94m"
 
 
 # ==========================================
-# BANNER - ONLY ONCE
+# BANNER
 # ==========================================
 
 BANNER = r"""
@@ -47,7 +48,18 @@ BANNER = r"""
 """
 
 
+# ==========================================
+# SCREEN FUNCTIONS
+# ==========================================
+
+def clear_screen():
+    sys.stdout.write("\033[2J\033[H")
+    sys.stdout.flush()
+
+
 def startup():
+    clear_screen()
+
     print(CYAN + BANNER + RESET)
     print(GREEN + "             PYTHON MULTITOOL v1.0" + RESET)
     print("-" * 70)
@@ -58,7 +70,9 @@ def title(name):
 
 
 def pause():
-    input(f"\n{YELLOW}ENTER drücken für das Hauptmenü...{RESET}")
+    input(
+        f"\n{YELLOW}ENTER drücken, um zurückzukehren...{RESET}"
+    )
 
 
 # ==========================================
@@ -75,10 +89,15 @@ def password_generator():
             print(RED + "Länge muss zwischen 4 und 128 liegen!" + RESET)
             return
 
-        chars = string.ascii_letters + string.digits + "!@#$%^&*()-_+="
+        chars = (
+            string.ascii_letters
+            + string.digits
+            + "!@#$%^&*()-_+="
+        )
 
         password = "".join(
-            secrets.choice(chars) for _ in range(length)
+            secrets.choice(chars)
+            for _ in range(length)
         )
 
         print(GREEN + "\nGeneriertes Passwort:" + RESET)
@@ -98,7 +117,10 @@ def hash_generator():
     text = input("Text eingeben: ").encode("utf-8")
 
     for algorithm in ["md5", "sha1", "sha256", "sha512"]:
-        result = hashlib.new(algorithm, text).hexdigest()
+        result = hashlib.new(
+            algorithm, text
+        ).hexdigest()
+
         print(f"\n{algorithm.upper()}: {result}")
 
 
@@ -123,7 +145,8 @@ def base64_tool():
 
         elif choice == "2":
             result = base64.b64decode(
-                text, validate=True
+                text,
+                validate=True
             ).decode("utf-8")
 
         else:
@@ -138,7 +161,7 @@ def base64_tool():
 
 
 # ==========================================
-# 4. URL TOOL
+# 4. URL ENCODER / DECODER
 # ==========================================
 
 def url_tool():
@@ -173,15 +196,22 @@ def dns_lookup():
 
     domain = input("Domain eingeben: ").strip()
 
+    if not domain:
+        print(RED + "Bitte eine Domain eingeben!" + RESET)
+        return
+
     try:
         results = socket.getaddrinfo(domain, None)
 
         addresses = sorted({
-            result[4][0] for result in results
+            result[4][0]
+            for result in results
         })
 
+        print(GREEN + "\nGefundene IP-Adressen:" + RESET)
+
         for address in addresses:
-            print(GREEN + address + RESET)
+            print(address)
 
     except socket.gaierror:
         print(RED + "Domain konnte nicht aufgelöst werden!" + RESET)
@@ -207,7 +237,11 @@ def ping_test():
     )
 
     try:
-        subprocess.run(command, timeout=15, check=False)
+        subprocess.run(
+            command,
+            timeout=15,
+            check=False
+        )
 
     except FileNotFoundError:
         print(RED + "Ping-Befehl nicht gefunden!" + RESET)
@@ -228,7 +262,8 @@ def ip_validator():
     try:
         ip = ipaddress.ip_address(address)
 
-        print(GREEN + f"\nIP: {ip}" + RESET)
+        print(GREEN + "\nIP INFORMATIONEN" + RESET)
+        print("IP:", ip)
         print("Version:", f"IPv{ip.version}")
         print("Privat:", ip.is_private)
         print("Global:", ip.is_global)
@@ -239,7 +274,7 @@ def ip_validator():
 
 
 # ==========================================
-# 8. SYSTEM INFO
+# 8. SYSTEM INFORMATION
 # ==========================================
 
 def system_info():
@@ -252,7 +287,10 @@ def system_info():
     print("Hostname:", socket.gethostname())
 
     try:
-        ip = socket.gethostbyname(socket.gethostname())
+        ip = socket.gethostbyname(
+            socket.gethostname()
+        )
+
         print("Lokale IP:", ip)
 
     except socket.gaierror:
@@ -290,7 +328,7 @@ def date_time():
 
 
 # ==========================================
-# MENU
+# TOOL LIST
 # ==========================================
 
 TOOLS = {
@@ -307,8 +345,13 @@ TOOLS = {
 }
 
 
+# ==========================================
+# MAIN MENU
+# ==========================================
+
 def show_menu():
-    print(CYAN + "\n========== MAIN MENU ==========" + RESET)
+
+    print(CYAN + "========== MAIN MENU ==========" + RESET)
 
     print("""
 [1]  Password Generator
@@ -328,43 +371,63 @@ def show_menu():
     print("-" * 40)
 
 
+# ==========================================
+# MAIN LOOP
+# ==========================================
+
 def menu():
-    # Banner nur beim Start
-    startup()
 
     while True:
+
+        # Bei jedem Menü-Durchlauf sauber neu zeichnen
+        startup()
+
         show_menu()
 
         choice = input(
             CYAN + "MULTITOOL >> " + RESET
         ).strip()
 
+        # EXIT
         if choice == "0":
-            print(GREEN + "\nMultitool beendet!" + RESET)
+            clear_screen()
+            print(GREEN + "Multitool beendet!" + RESET)
             break
 
+        # TOOL AUSWÄHLEN
         selected_tool = TOOLS.get(choice)
 
         if selected_tool:
+
+            clear_screen()
+
             try:
                 selected_tool()
+
+            except KeyboardInterrupt:
+                print(YELLOW + "\nTool abgebrochen." + RESET)
+
             except Exception as error:
                 print(RED + f"\nFehler: {error}" + RESET)
 
             pause()
 
         else:
+
             print(RED + "\nUngültige Auswahl!" + RESET)
+            pause()
 
 
 # ==========================================
-# START
+# START PROGRAM
 # ==========================================
 
 if __name__ == "__main__":
+
     try:
         menu()
 
     except KeyboardInterrupt:
-        print(RED + "\n\nProgramm beendet." + RESET)
+        clear_screen()
+        print(RED + "Programm beendet." + RESET)
         sys.exit(0)
