@@ -16,7 +16,7 @@ RESET = "\033[0m"
 if os.name == 'nt':
     os.system('')
 
-BANNER = rf"""{Weiss}
+BANNER = rf"""{WEISS}
 ██████╗ ██╗  ██╗ ██████╗                              
 ██╔══██╗██║  ██║██╔════╝                              
 ██║  ██║███████║██║  ███╗                             
